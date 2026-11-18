@@ -5,9 +5,17 @@ OWNER="${1:?}"
 PPA="${2:?}"
 SERIES="${3:?}"
 
+# curl truncates the output file before retrying responses with a body.
+RESPONSE_FILE="$(mktemp)"
+trap 'rm -f -- "$RESPONSE_FILE"' EXIT
+
 STATUS="$(curl -sSL --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 1 \
-  --output /dev/null --write-out '%{http_code}' \
-  "https://ppa.launchpadcontent.net/${OWNER}/${PPA}/ubuntu/dists/${SERIES}/Release")"
+  --output "$RESPONSE_FILE" --write-out '%{http_code}' \
+  "https://ppa.launchpadcontent.net/${OWNER}/${PPA}/ubuntu/dists/${SERIES}/Release")" || {
+  CURL_EXIT_CODE=$?
+  echo "::error title=Launchpad PPA index check failed::Cannot check ppa:${OWNER}/${PPA} ${SERIES} Release index (curl exit code ${CURL_EXIT_CODE})." >&2
+  exit "$CURL_EXIT_CODE"
+}
 case "$STATUS" in
   200) echo true ;;
   404)
@@ -15,7 +23,7 @@ case "$STATUS" in
     echo false
     ;;
   *)
-    echo "::error::Cannot check PPA ${SERIES} index (HTTP ${STATUS}); refusing to assume an empty repository." >&2
+    echo "::error title=Launchpad PPA index check failed::Cannot check ppa:${OWNER}/${PPA} ${SERIES} Release index (HTTP ${STATUS}); refusing to assume an empty repository." >&2
     exit 1
     ;;
 esac
