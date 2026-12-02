@@ -249,6 +249,10 @@ printf '%s\\n' "$2" >> "$FIXTURE/upload-order"
                          [changes.name, self.changes.name])
 
     def test_build_defers_dput_and_upload_rechecks_history_after_waiting(self):
+        ubuntu_sources = self.root / 'ubuntu.sources'
+        ubuntu_sources.write_text(
+            'Types: deb\nURIs: https://runner.example/ubuntu\n'
+            'Suites: resolute resolute-updates resolute-security\nComponents: main universe\n')
         mocks = self.root / 'bin'
         mocks.mkdir()
         commands = {
@@ -272,6 +276,7 @@ esac''',
         env = dict(os.environ, **self.key_env, PATH=f'{mocks}:{os.environ["PATH"]}',
                    FIXTURE=str(self.root), OWNER='owner', PPA='ppa', SERIES='resolute',
                    GITHUB_WORKSPACE=str(ROOT), GITHUB_OUTPUT=str(self.root / 'output'),
+                   UBUNTU_SOURCES=str(ubuntu_sources),
                    SOURCE_ARTIFACT_DIR=str(self.output), DEB_CACHE_DIR='',
                    DEBEMAIL='fixture@example.invalid', DEBFULLNAME='Fixture')
         result = subprocess.run(['bash', str(ROOT / 'scripts/build-and-upload.sh'), 'test'],

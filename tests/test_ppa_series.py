@@ -104,6 +104,12 @@ class PpaSeriesTest(unittest.TestCase):
                 with self.subTest(series=series, has_index=has_index), \
                         tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
+                    sources = root / 'ubuntu.sources'
+                    sources.write_text(
+                        'Types: deb\nURIs: https://runner.example/ubuntu\n'
+                        f'Suites: {series} {series}-updates\nComponents: main universe\n\n'
+                        'Types: deb\nURIs: https://security.example/ubuntu\n'
+                        f'Suites: {series}-security\nComponents: main universe\n')
                     # Capture the actual generated pbuilderrc; no root operations.
                     mocks = {'sudo': 'if [ "$1" = tee ]; then cat > "$CAPTURE"; fi',
                              'mkdir': 'exit 0'}
@@ -114,12 +120,18 @@ class PpaSeriesTest(unittest.TestCase):
                     capture = root / 'pbuilderrc'
                     env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}',
                                CAPTURE=str(capture), SERIES=series, OWNER='owner', PPA='ppa',
+                               GITHUB_WORKSPACE=str(ROOT),
+                               UBUNTU_SOURCES=str(sources),
                                PPA_ALLOW_UNTRUSTED='no', PPA_KEYRING='/fixture/ppa.gpg',
                                PPA_HAS_SERIES=has_index)
                     result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', step['run']],
                                             env=env, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     config = capture.read_text()
+                    self.assertIn('MIRRORSITE="https://runner.example/ubuntu"', config)
+                    self.assertIn(f'deb https://runner.example/ubuntu {series}-updates', config)
+                    self.assertIn(f'deb https://security.example/ubuntu {series}-security', config)
+                    self.assertNotIn('archive.ubuntu.com', config)
                     self.assertIn(f'{series}-updates main universe', config)
                     self.assertIn(f'{series}-security main universe', config)
                     self.assertIn('ALLOWUNTRUSTED=no', config)

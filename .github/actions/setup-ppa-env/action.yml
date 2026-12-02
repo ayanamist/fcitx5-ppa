@@ -164,9 +164,9 @@ runs:
           echo "reuse cached chroot: $BASE"
         fi
         # 生成pbuilderrc: 若已拿到PPA key用signed-by,否则允许untrusted(首轮空PPA)
-        # noble-updates/noble-security 含许多 backport 版本 (如 wayland-protocols 1.45),
-        # 必须加进 OTHERMIRROR 否则 chroot 只看到 noble 主仓的老版本
-        BASE_MIRRORS="deb http://archive.ubuntu.com/ubuntu ${SERIES}-updates main universe | deb http://archive.ubuntu.com/ubuntu ${SERIES}-security main universe"
+        # 与宿主机共用 Ubuntu mirror，保留 updates/security 各自的 URI。
+        UBUNTU_CONFIG="$(python3 "$GITHUB_WORKSPACE/scripts/ubuntu-pbuilder-mirrors.py" "$SERIES")"
+        eval "$UBUNTU_CONFIG"
         if [[ "${PPA_ALLOW_UNTRUSTED:-yes}" == "no" ]]; then
           PPA_MIRROR="deb [signed-by=${PPA_KEYRING}] http://ppa.launchpad.net/${OWNER}/${PPA}/ubuntu ${SERIES} main"
           UNTRUSTED_LINE="ALLOWUNTRUSTED=no"
@@ -180,11 +180,11 @@ runs:
         if [[ "${PPA_HAS_SERIES:?}" == "false" ]]; then
           PPA_MIRROR=""
         fi
-        KEYRING_LINE="OTHERMIRROR=\"${BASE_MIRRORS}${PPA_MIRROR:+ | ${PPA_MIRROR}}\""
+        KEYRING_LINE="OTHERMIRROR=\"${UBUNTU_OTHER_MIRRORS}${PPA_MIRROR:+ | ${PPA_MIRROR}}\""
         sudo tee /etc/pbuilderrc >/dev/null <<EOF
         DISTRIBUTION=${SERIES}
-        COMPONENTS="main universe"
-        MIRRORSITE=http://archive.ubuntu.com/ubuntu
+        COMPONENTS="${COMPONENTS}"
+        MIRRORSITE="${MIRRORSITE}"
         ${KEYRING_LINE}
         ${UNTRUSTED_LINE}
         ${BINDMOUNTS_LINE}

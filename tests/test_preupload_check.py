@@ -19,6 +19,11 @@ class PreuploadCheckTest(unittest.TestCase):
                   has_series=True, local_repo=True, missing_deps=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            ubuntu_sources = root / 'ubuntu.sources'
+            ubuntu_sources.write_text(
+                'Types: deb\nURIs: https://runner.example/ubuntu\n'
+                f'Suites: {self.series} {self.series}-updates {self.series}-security\n'
+                'Components: main universe\n')
             entries = [] if status is None else [{
                 'source_package_version': self.version, 'status': status, 'self_link': 'https://fixture/source',
                 'distro_series_link': f'https://api.launchpad.net/1.0/ubuntu/{self.series}'}]
@@ -70,6 +75,7 @@ touch "$FIXTURE/built"''',
                        INITIAL_FAILURES=str(initial_failures), FINAL_FAILURES=str(final_failures),
                        OWNER='test', PPA='test', SERIES=self.series, GPG_KEY_ID='test',
                        GITHUB_WORKSPACE=str(ROOT), DEBFULLNAME='Test',
+                       UBUNTU_SOURCES=str(ubuntu_sources),
                        PPA_HAS_SERIES='true' if has_series else 'false',
                        PPA_ALLOW_UNTRUSTED='no', PPA_KEYRING='/fixture/ppa.gpg',
                        LOCAL_REPO_DIR=str(repo) if local_repo else '',
@@ -123,6 +129,8 @@ touch "$FIXTURE/built"''',
         self.assertTrue(uploaded)
         self.assertIn(f'uploaded_version={self.version}', output)
         self.assertFalse(missing_header)
+        self.assertIn('--mirror https://runner.example/ubuntu', self.pbuilder_args)
+        self.assertNotIn('archive.ubuntu.com', self.pbuilder_args)
 
     def test_source_and_hook_share_dependency_floor(self):
         result, uploaded, _, _ = self.run_build()

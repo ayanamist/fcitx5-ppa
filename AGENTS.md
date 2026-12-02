@@ -100,6 +100,8 @@ Debian sid 版本 `X` → PPA 版本 `X~<series>1~ppa1` (series 为 noble 或 re
 - **首次空 PPA 无 signing key** 降级 `ALLOWUNTRUSTED=yes` 完成 bootstrap, 之后自动切换正常鉴权
 - **已有 key 但目标 series 无索引**：检查该 series 的 Release，只有明确 404 时省略 PPA mirror；create/update 均只用 Ubuntu 和本次 run 的 local repo。200 恢复 PPA，其他 HTTP/网络错误阻断；见 `scripts/check-ppa-series.sh`。
 
+**Ubuntu 源**：pbuilder 创建和缓存更新统一通过 [ubuntu-pbuilder-mirrors.py](scripts/ubuntu-pbuilder-mirrors.py) 复用 runner 的 Ubuntu 源地址、pocket 和组件；主仓、updates、security 缺失或地址存在歧义时失败。Ubuntu 签名验证沿用 pbuilder 的 archive keyring，其他 deb822 选项不复制。
+
 ## GitHub 配置
 
 **Repository secrets** (Settings → Secrets and variables → Actions → Secrets):

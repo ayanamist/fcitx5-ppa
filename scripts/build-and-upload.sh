@@ -185,7 +185,9 @@ echo "::group::pbuilder test build ${PKG} ${NEW_VERSION}"
 BUILDRESULT="$WORKDIR/buildresult"
 mkdir -p "$BUILDRESULT"
 
-OTHER_MIRROR="deb http://archive.ubuntu.com/ubuntu ${SERIES}-updates main universe | deb http://archive.ubuntu.com/ubuntu ${SERIES}-security main universe"
+UBUNTU_CONFIG="$(python3 "$GITHUB_WORKSPACE/scripts/ubuntu-pbuilder-mirrors.py" "$SERIES")"
+eval "$UBUNTU_CONFIG"
+OTHER_MIRROR="$UBUNTU_OTHER_MIRRORS"
 if [[ "${PPA_HAS_SERIES:-true}" == "false" ]]; then
   # 首次发布该发行版时还没有 Release，依赖通过同次 run 的 local repo 传递。
   UNTRUSTED_ARGS=()
@@ -212,6 +214,8 @@ fi
 
 sudo -E pbuilder update --override-config \
   --distribution "$SERIES" \
+  --mirror "$MIRRORSITE" \
+  --components "$COMPONENTS" \
   --basetgz "${PBUILDER_BASE:-/var/cache/pbuilder/base-${SERIES}.tgz}" \
   --othermirror "$OTHER_MIRROR" \
   "${BIND_ARG[@]}" \
