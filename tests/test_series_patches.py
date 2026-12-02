@@ -49,6 +49,14 @@ class SeriesPatchesTest(unittest.TestCase):
                         self.assertIn('${shlibs:Depends}', stanza, name)
                         self.assertIn('${misc:Depends}', stanza, name)
 
+            if package == 'fcitx5-gtk':
+                self.assertEqual(control.count('Architecture: any\n'), 6)
+                self.assertEqual(control.count('${shlibs:Depends}'), 6)
+                self.assertEqual(control.count('${misc:Depends}'), 6)
+                self.assertEqual(control.count('${gir:Depends}'), 2)
+                self.assertEqual(control.count('${gir:Provides}'), 2)
+                self.assertIn(' gir1.2-fcitxg-1.0 (= ${binary:Version}),\n', control)
+
             if series == 'resolute':
                 self.assertNotIn('noble debian patch', result.stdout)
                 self.assertFalse((output / 'debian/patches/series').exists())
@@ -91,7 +99,8 @@ class SeriesPatchesTest(unittest.TestCase):
 
     def test_series_specific_packaging(self):
         for series in ['noble', 'resolute']:
-            for package in ['fcitx5', 'fcitx5-chinese-addons', 'fcitx5-lua', 'librime']:
+            for package in ['fcitx5', 'fcitx5-chinese-addons', 'fcitx5-gtk',
+                            'fcitx5-lua', 'librime']:
                 with self.subTest(series=series, package=package):
                     self.check_package(package, series)
 

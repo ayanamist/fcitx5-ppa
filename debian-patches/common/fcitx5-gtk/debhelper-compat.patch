@@ -1,0 +1,69 @@
+--- a/debian/control
++++ b/debian/control
+@@ -4,7 +4,7 @@
+ Uploaders:
+  Boyuan Yang <byang@debian.org>,
+ Build-Depends:
+- debhelper-compat (= 14),
++ debhelper-compat (= 13),
+  dh-sequence-gir,
+  cmake,
+  extra-cmake-modules,
+@@ -29,6 +29,9 @@
+ 
+ Package: fcitx5-frontend-gtk2
+ Architecture: any
++Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+ Description: GTK2 IM Module for fcitx5
+  Fcitx5 is the next generation of fcitx input method framework. It
+  provides pleasant and modern input experience with intuitive graphical
+@@ -47,6 +50,9 @@
+ 
+ Package: fcitx5-frontend-gtk3
+ Architecture: any
++Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+ Description: GTK3 IM Module for fcitx5
+  Fcitx5 is the next generation of fcitx input method framework. It
+  provides pleasant and modern input experience with intuitive graphical
+@@ -65,6 +71,9 @@
+ 
+ Package: fcitx5-frontend-gtk4
+ Architecture: any
++Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+ Description: GTK4 IM Module for fcitx5
+  Fcitx5 is the next generation of fcitx input method framework. It
+  provides pleasant and modern input experience with intuitive graphical
+@@ -86,6 +95,8 @@
+ Architecture: any
+ Multi-Arch: same
+ Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+  ${gir:Depends},
+ Provides:
+  ${gir:Provides},
+@@ -110,6 +121,8 @@
+ Architecture: any
+ Multi-Arch: same
+ Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+  gir1.2-fcitxg-1.0 (= ${binary:Version}),
+  ${gir:Depends},
+ Provides:
+@@ -133,6 +146,9 @@
+ Section: libs
+ Architecture: any
+ Multi-Arch: same
++Depends:
++ ${shlibs:Depends},
++ ${misc:Depends},
+ Description: GLib-based D-Bus client library for fcitx5 (library)
+  Fcitx5 is the next generation of fcitx input method framework. It
+  provides pleasant and modern input experience with intuitive graphical

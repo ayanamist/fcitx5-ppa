@@ -73,7 +73,7 @@ Debian sid 版本 `X` → PPA 版本 `X~<series>1~ppa1` (series 为 noble 或 re
 **选择顺序**：先 `common`，再目标 `SERIES`；各目录内按文件名排序。公共 patch 放 `common/<pkg>/`，Noble 专用 patch 放 `noble/<pkg>/`。新增或调整发行版时，先查 [README 的发行版与 patch](README.md#发行版与-patch) 中的版本证据、适用范围和复核命令，再决定保留哪些 patch。
 
 **当前 patch**:
-- `debian-patches/common/{fcitx5,fcitx5-chinese-addons,fcitx5-lua}/debhelper-compat.patch`：两套发行版共享，compat 14→13，同时给全部 arch-any 包显式补 `${shlibs:Depends}, ${misc:Depends}`。
+- `debian-patches/common/{fcitx5,fcitx5-chinese-addons,fcitx5-gtk,fcitx5-lua}/debhelper-compat.patch`：两套发行版共享，compat 14→13，同时给全部 arch-any 包显式补 `${shlibs:Depends}, ${misc:Depends}`。
 - `patches/noble/fcitx5/relax-wayland-protocols-version.patch`：WaylandProtocols 1.46→1.45，使用内置 Plasma XML。
 - `debian-patches/noble/fcitx5/noble-compat.patch`：移除 Plasma 系统协议依赖。
 - `debian-patches/noble/fcitx5/use-gcc14.patch`：规避 Noble GCC 13 编译 coroutine 的崩溃。

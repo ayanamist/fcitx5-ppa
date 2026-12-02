@@ -8,6 +8,7 @@
 | fcitx5 | 5.1.23 | CMakeLists.txt | [orig.tar.xz](https://deb.debian.org/debian/pool/main/f/fcitx5/fcitx5_5.1.23.orig.tar.xz) |
 | fcitx5-chinese-addons | 5.1.15-1 | debian/control | [debian.tar.xz](https://deb.debian.org/debian/pool/main/f/fcitx5-chinese-addons/fcitx5-chinese-addons_5.1.15-1.debian.tar.xz) |
 | fcitx5-lua | 5.0.18-1 | debian/control | [debian.tar.xz](https://deb.debian.org/debian/pool/main/f/fcitx5-lua/fcitx5-lua_5.0.18-1.debian.tar.xz) |
+| fcitx5-gtk | 5.1.8-2 | debian/control | [debian.tar.xz](https://deb.debian.org/debian/pool/main/f/fcitx5-gtk/fcitx5-gtk_5.1.8-2.debian.tar.xz)，2026-12-02 提取 |
 | librime | 1.17.0+dfsg2-2 | debian/control | [debian.tar.xz](https://deb.debian.org/debian/pool/main/libr/librime/librime_1.17.0+dfsg2-2.debian.tar.xz) |
 
 更新样本时先下载对应原始 tarball，再用 `tar -xOf <debian.tar.xz> debian/control`（orig 中路径带 upstream 目录前缀）提取文件；同时更新本表和测试中受版本影响的断言。
@@ -16,7 +17,7 @@
 
 ## 九包构建依赖元数据
 
-`ppa-build-deps.json` 于 2026-11-06 从 [Debian sid Sources.xz](https://deb.debian.org/debian/dists/sid/main/source/Sources.xz) 提取九个追踪源码包的 `Version`、`Binary`、`Build-Depends{,-Arch,-Indep}` 字段。版本分别为 fcitx5 5.1.23-1、chinese-addons 5.1.15-1、gtk 5.1.7-2、lua 5.0.18-1、qt/rime 5.1.16-1、libime 1.1.17-1、librime 1.17.0+dfsg2-3、yoga 3.2.1+ds-3；librime 的完整 control patch 样本仍保留上表的 -2 版本。
+`ppa-build-deps.json` 于 2026-11-06 从 [Debian sid Sources.xz](https://deb.debian.org/debian/dists/sid/main/source/Sources.xz) 提取九个追踪源码包的 `Version`、`Binary`、`Build-Depends{,-Arch,-Indep}` 字段。版本分别为 fcitx5 5.1.23-1、chinese-addons 5.1.15-1、gtk 5.1.8-2（2026-12-02 从上表 debian.tar.xz 更新）、lua 5.0.18-1、qt/rime 5.1.16-1、libime 1.1.17-1、librime 1.17.0+dfsg2-3、yoga 3.2.1+ds-3；librime 的完整 control patch 样本仍保留上表的 -2 版本。
 
 `test_pin_build_deps.py` 用该元数据核对 `deps.map` 是否覆盖所有 PPA 内构建依赖，并验证两套发行版的最低版本提升。测试构造的本地 Packages 使用样本版本加各自 PPA 后缀，不代表已经发布的二进制。源码包回归会执行真实 `dpkg-source -b`，再用 `dpkg-checkbuilddeps` 验证旧 libime 被拒绝；不执行完整编译或远端上传。
 
