@@ -167,15 +167,16 @@ runs:
         # 与宿主机共用 Ubuntu mirror，保留 updates/security 各自的 URI。
         UBUNTU_CONFIG="$(python3 "$GITHUB_WORKSPACE/scripts/ubuntu-pbuilder-mirrors.py" "$SERIES")"
         eval "$UBUNTU_CONFIG"
+        # mirror+file 的列表在宿主机上；create/update/build 均需在 chroot 内可见。
+        PBUILDER_BINDMOUNTS="$UBUNTU_MIRROR_BINDMOUNTS"
         if [[ "${PPA_ALLOW_UNTRUSTED:-yes}" == "no" ]]; then
           PPA_MIRROR="deb [signed-by=${PPA_KEYRING}] http://ppa.launchpad.net/${OWNER}/${PPA}/ubuntu ${SERIES} main"
           UNTRUSTED_LINE="ALLOWUNTRUSTED=no"
           # BINDMOUNTS让chroot访问keyring
-          BINDMOUNTS_LINE="BINDMOUNTS=\"${PPA_KEYRING%/*}\""
+          PBUILDER_BINDMOUNTS+="${PBUILDER_BINDMOUNTS:+ }${PPA_KEYRING%/*}"
         else
           PPA_MIRROR="deb http://ppa.launchpad.net/${OWNER}/${PPA}/ubuntu ${SERIES} main"
           UNTRUSTED_LINE="ALLOWUNTRUSTED=yes"
-          BINDMOUNTS_LINE=""
         fi
         if [[ "${PPA_HAS_SERIES:?}" == "false" ]]; then
           PPA_MIRROR=""
@@ -187,11 +188,12 @@ runs:
         MIRRORSITE="${MIRRORSITE}"
         ${KEYRING_LINE}
         ${UNTRUSTED_LINE}
-        ${BINDMOUNTS_LINE}
+        BINDMOUNTS="${PBUILDER_BINDMOUNTS}"
         EOF
         if [[ ! -f "$BASE" ]]; then
           sudo mkdir -p /var/cache/pbuilder
-          sudo pbuilder create --distribution "$SERIES" --basetgz "$BASE"
+          sudo pbuilder create --distribution "$SERIES" --basetgz "$BASE" \
+            --mirror "$UBUNTU_BOOTSTRAP_MIRROR"
           # copy to user-writable location so actions/cache post-step can save it
           mkdir -p "$CACHE_DIR"
           sudo cp "$BASE" "$CACHE_FILE"
