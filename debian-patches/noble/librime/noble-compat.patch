@@ -1,14 +1,15 @@
---- a/debian/control	2026-07-02 17:32:58.566513284 +0800
-+++ b/debian/control	2026-07-02 17:33:17.734556457 +0800
-@@ -21,11 +21,11 @@
-  libgoogle-glog-dev,
+--- a/debian/control
++++ b/debian/control
+@@ -19,12 +19,12 @@
+  libgtest-dev <!nocheck>,
   libleveldb-dev,
   liblua5.4-dev,
 - libmarisa-dev (>> 0.3),
 - libopencc-dev (>= 1.1.9+ds1-3~),
-- libutfcpp-dev (>= 3.2.4),
 + libmarisa-dev,
 + libopencc-dev,
+  libspdlog-dev,
+- libutfcpp-dev (>= 3.2.4),
 + libutfcpp-dev,
   libxcb-keysyms1-dev,
 - libyaml-cpp-dev (>= 0.6.3-7~),

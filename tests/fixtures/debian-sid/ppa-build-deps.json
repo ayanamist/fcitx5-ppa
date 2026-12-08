@@ -35,9 +35,9 @@
     "Build-Depends": "cmake (>= 3.12), debhelper-compat (= 13), extra-cmake-modules, libboost-dev (>= 1.61), libboost-iostreams-dev (>= 1.61), libdouble-conversion-dev (>= 3.1.5-5~), libfcitx5utils-dev (>= 5.1.20~), libzstd-dev, pkgconf"
   },
   "librime": {
-    "Version": "1.17.0+dfsg2-3",
-    "Binary": "librime-bin, librime-dev, librime-plugin-charcode, librime-plugin-lua, librime-plugin-octagram, librime-plugin-predict, librime1t64",
-    "Build-Depends": "dpkg-dev (>= 1.22.5), capnproto, cmake (>= 3.12), debhelper-compat (= 13), googletest <!nocheck>, libboost-dev, libboost-locale-dev, libboost-regex-dev, libcapnp-dev, libgoogle-glog-dev, libleveldb-dev, liblua5.4-dev, libmarisa-dev (>> 0.3), libopencc-dev (>= 1.1.9+ds1-3~), libutfcpp-dev (>= 3.2.4), libxcb-keysyms1-dev, libyaml-cpp-dev (>= 0.6.3-7~), pkgconf, x11proto-core-dev, zlib1g-dev"
+    "Version": "1.18.0+dfsg2-1",
+    "Binary": "librime-bin, librime-dev, librime-plugin-charcode, librime-plugin-lua, librime-plugin-octagram, librime-plugin-predict, librime1t64, dh-rime",
+    "Build-Depends": "dpkg-dev (>= 1.22.5), capnproto, cmake (>= 3.25), debhelper-compat (= 13), libboost-dev, libboost-locale-dev, libboost-regex-dev, libcapnp-dev, libgtest-dev <!nocheck>, libleveldb-dev, liblua5.4-dev, libmarisa-dev (>> 0.3), libopencc-dev (>= 1.1.9+ds1-3~), libspdlog-dev, libutfcpp-dev (>= 3.2.4), libxcb-keysyms1-dev, libyaml-cpp-dev (>= 0.6.3-7~), pkgconf, x11proto-core-dev, zlib1g-dev"
   },
   "yoga": {
     "Version": "3.2.1+ds-3",

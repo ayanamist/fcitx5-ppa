@@ -10,18 +10,18 @@ Uploaders:
  Boyuan Yang <byang@debian.org>,
 Build-Depends: dpkg-dev (>= 1.22.5),
  capnproto,
- cmake (>= 3.12),
+ cmake (>= 3.25),
  debhelper-compat (= 13),
- googletest <!nocheck>,
  libboost-dev,
  libboost-locale-dev,
  libboost-regex-dev,
  libcapnp-dev,
- libgoogle-glog-dev,
+ libgtest-dev <!nocheck>,
  libleveldb-dev,
  liblua5.4-dev,
  libmarisa-dev (>> 0.3),
  libopencc-dev (>= 1.1.9+ds1-3~),
+ libspdlog-dev,
  libutfcpp-dev (>= 3.2.4),
  libxcb-keysyms1-dev,
  libyaml-cpp-dev (>= 0.6.3-7~),
@@ -65,7 +65,6 @@ Depends:
  ${misc:Depends},
 Suggests:
  libboost-dev,
- libgoogle-glog-dev,
  libmarisa-dev,
  x11proto-dev,
 Provides:
@@ -82,6 +81,8 @@ Description: ${source:Synopsis}, the core library - development files
 Package: librime-plugin-charcode
 Architecture: any
 Depends:
+ librime1t64 (<< ${source:Upstream-Version}.0~),
+ librime1t64 (>= ${source:Version}),
  ${misc:Depends},
  ${shlibs:Depends},
 Multi-Arch: same
@@ -95,6 +96,8 @@ Description: ${source:Synopsis} - charcode plugin
 Package: librime-plugin-lua
 Architecture: any
 Depends:
+ librime1t64 (<< ${source:Upstream-Version}.0~),
+ librime1t64 (>= ${source:Version}),
  ${misc:Depends},
  ${shlibs:Depends},
 Multi-Arch: same
@@ -112,6 +115,8 @@ Description: ${source:Synopsis} - Lua extension plugin
 Package: librime-plugin-octagram
 Architecture: any
 Depends:
+ librime1t64 (<< ${source:Upstream-Version}.0~),
+ librime1t64 (>= ${source:Version}),
  ${misc:Depends},
  ${shlibs:Depends},
 Multi-Arch: same
@@ -127,6 +132,8 @@ Description: ${source:Synopsis} - octagram plugin
 Package: librime-plugin-predict
 Architecture: any
 Depends:
+ librime1t64 (<< ${source:Upstream-Version}.0~),
+ librime1t64 (>= ${source:Version}),
  ${misc:Depends},
  ${shlibs:Depends},
 Multi-Arch: same
@@ -141,7 +148,11 @@ Description: ${source:Synopsis} - predict plugin
 Package: librime1t64
 Provides: ${t64:Provides}
 Replaces: librime1
-Breaks: librime1 (<< ${source:Version})
+Breaks:
+ librime1 (<< ${source:Version}),
+ librime-plugin-charcode (<< 1.17.0+dfsg2~git20240319-1~),
+ librime-plugin-lua (<< 1.17.0+dfsg2~git20260502-1~),
+ librime-plugin-octagram (<< 1.17.0+dfsg2~git20260831-1~),
 Architecture: any
 Depends:
  ${misc:Depends},
@@ -158,3 +169,20 @@ Description: ${source:Synopsis} - core library
  ${source:Extended-Description}
  .
  This package provides the core library of RIME.
+
+Package: dh-rime
+Architecture: all
+Section: devel
+Depends:
+ debhelper (>= 12.5~),
+ librime-bin (>= 1.18.0+dfsg2-1~),
+ ${misc:Depends},
+ ${perl:Depends},
+Provides:
+ dh-sequence-rime,
+Description: ${source:Synopsis} - debhelper support
+ ${source:Extended-Description}
+ .
+ This package provides a debhelper buildsystem and sequence for compiling
+ Rime schemas and dictionaries. Generated files are written to a separate
+ build directory and installed using the package's existing dh_install files.

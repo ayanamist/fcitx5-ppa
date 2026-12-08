@@ -77,6 +77,7 @@ class SeriesPatchesTest(unittest.TestCase):
                     for dependency in ['libmarisa-dev', 'libopencc-dev',
                                        'libutfcpp-dev', 'libyaml-cpp-dev']:
                         self.assertIn(f' {dependency},\n', control)
+                    self.assertIn(' libspdlog-dev,\n', control)
                 if package == 'fcitx5-chinese-addons':
                     self.assertIn(' libopencc-dev,\n', control)
                 if package == 'fcitx5':
