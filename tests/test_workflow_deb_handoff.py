@@ -103,10 +103,16 @@ class DebHandoffTest(unittest.TestCase):
         setup = next(s for s in build['steps']
                      if s.get('uses') == './.github/actions/setup-ppa-env')
         self.assertEqual(setup['with']['series'], '${{ env.SERIES }}')
+        ver = next(s for s in build['steps'] if s.get('id') == 'ver')
+        self.assertEqual(ver['env']['PPA_STATE_FILE'],
+                         '${{ runner.temp }}/ppa-state-${{ matrix.package }}.json')
         cache = next(s for s in build['steps'] if s.get('name') == 'Cache own debs')
         self.assertEqual(cache['with']['key'],
                          'debs-${{ matrix.package }}-${{ env.SERIES }}-'
-                         '${{ steps.ver.outputs.deb_version }}')
+                         '${{ steps.ver.outputs.ppa_version }}')
+        build_step = next(s for s in build['steps'] if s.get('id') == 'build')
+        self.assertEqual(build_step['env']['PPA_STATE_FILE'],
+                         '${{ runner.temp }}/ppa-state-${{ matrix.package }}.json')
         download = next(s for s in build['steps'] if s.get('name') == 'Download upstream debs')
         self.assertEqual(download['if'], 'inputs.upstream')
         upload_steps = package_pipeline['jobs']['upload']['steps']

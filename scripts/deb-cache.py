@@ -8,7 +8,15 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from urllib.parse import quote, urljoin
+
+
+RETRYABLE_CURL_CODES = {5, 6, 7, 18, 22, 28, 35, 52, 55, 56, 92}
+
+
+class DownloadError(RuntimeError):
+    pass
 
 
 def digest(path):
@@ -75,8 +83,24 @@ def cached(directory, package, version, arch):
 
 
 def fetch(url, path):
-    subprocess.run(['curl', '-fsSL', '--retry', '3', '-H', 'Cache-Control: no-cache',
-                    '-o', str(path), url], check=True)
+    for attempt in range(4):
+        try:
+            subprocess.run(
+                ['curl', '-fsSL', '--connect-timeout', '15', '--max-time', '120',
+                 '-H', 'Cache-Control: no-cache', '-o', str(path), url],
+                check=True,
+            )
+            return
+        except subprocess.CalledProcessError as error:
+            path.unlink(missing_ok=True)
+            if error.returncode not in RETRYABLE_CURL_CODES or attempt == 3:
+                raise DownloadError(
+                    f'Launchpad download failed for {url} (curl {error.returncode})'
+                ) from error
+            delay = 2 ** attempt
+            print(f'Launchpad download failed (curl {error.returncode}); '
+                  f'retrying in {delay}s ({attempt + 1}/3)', file=sys.stderr)
+            time.sleep(delay)
 
 
 def restore(directory, package, version, arch, builds):
@@ -90,39 +114,43 @@ def restore(directory, package, version, arch, builds):
         if not url:
             continue
         # Stage everything before replacing cache files or publishing the manifest.
-        with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:
-            staging = Path(tmp)
-            fetch(url, staging / 'build.changes')
-            changes = fields((staging / 'build.changes').read_text())
-            if changes.get('Source', '').split()[0] != package or changes.get('Version') != version:
-                raise ValueError('Wrong source/version in changes file')
-            names = []
-            for line in changes['Checksums-Sha256'].splitlines():
-                if not line.strip():
-                    continue
-                sha, size, name = line.split()
-                if not name.endswith('.deb'):
-                    continue
-                if not safe_name(name) or not re.fullmatch(r'[0-9a-f]{64}', sha) or name in names:
-                    raise ValueError('Invalid changes manifest')
-                destination = staging / name
-                local = directory / name
-                if local.is_file() and local.stat().st_size == int(size) and digest(local) == sha:
-                    destination.write_bytes(local.read_bytes())
-                else:
-                    fetch(urljoin(url, quote(name)), destination)
-                if destination.stat().st_size != int(size) or digest(destination) != sha:
-                    raise ValueError(f'Checksum mismatch: {name}')
-                names.append(name)
-            data = manifest(staging, names, package, version, arch)
-            directory.mkdir(exist_ok=True)
-            for old in directory.glob('*.deb'):
-                old.unlink()
-            for name in names:
-                os.replace(staging / name, directory / name)
-            (directory / '.manifest.json').write_text(json.dumps(data))
-            print(f'Restored {len(names)} debs from Launchpad')
-            return True
+        try:
+            with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:
+                staging = Path(tmp)
+                fetch(url, staging / 'build.changes')
+                changes = fields((staging / 'build.changes').read_text())
+                if changes.get('Source', '').split()[0] != package or changes.get('Version') != version:
+                    raise ValueError('Wrong source/version in changes file')
+                names = []
+                for line in changes['Checksums-Sha256'].splitlines():
+                    if not line.strip():
+                        continue
+                    sha, size, name = line.split()
+                    if not name.endswith('.deb'):
+                        continue
+                    if not safe_name(name) or not re.fullmatch(r'[0-9a-f]{64}', sha) or name in names:
+                        raise ValueError('Invalid changes manifest')
+                    destination = staging / name
+                    local = directory / name
+                    if local.is_file() and local.stat().st_size == int(size) and digest(local) == sha:
+                        destination.write_bytes(local.read_bytes())
+                    else:
+                        fetch(urljoin(url, quote(name)), destination)
+                    if destination.stat().st_size != int(size) or digest(destination) != sha:
+                        raise ValueError(f'Checksum mismatch: {name}')
+                    names.append(name)
+                data = manifest(staging, names, package, version, arch)
+                directory.mkdir(exist_ok=True)
+                for old in directory.glob('*.deb'):
+                    old.unlink()
+                for name in names:
+                    os.replace(staging / name, directory / name)
+                (directory / '.manifest.json').write_text(json.dumps(data))
+                print(f'Restored {len(names)} debs from Launchpad')
+                return True
+        except DownloadError as error:
+            print(f'::warning::{error}; falling back to local rebuild', file=sys.stderr)
+            continue
     return False
 
 

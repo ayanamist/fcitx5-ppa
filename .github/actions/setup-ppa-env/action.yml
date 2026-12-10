@@ -113,7 +113,8 @@ runs:
       run: |
         set -eux
         sudo install -d -m 0755 /etc/apt/keyrings
-        FPR="$(curl -fsSL "https://api.launchpad.net/1.0/~${OWNER}/+archive/ubuntu/${PPA}" | jq -r '.signing_key_fingerprint')"
+        FPR="$(curl -fsSL --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 2 \
+          "https://api.launchpad.net/1.0/~${OWNER}/+archive/ubuntu/${PPA}" | jq -r '.signing_key_fingerprint')"
         if [[ -z "$FPR" || "$FPR" == "null" ]]; then
           echo "::error::Cannot get PPA signing key fingerprint (PPA empty or not published yet?)"
           # PPA首次为空时无signing_key,首轮build需允许untrusted
@@ -121,7 +122,8 @@ runs:
           exit 0
         fi
         echo "PPA signing key: $FPR"
-        curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x${FPR}" \
+        curl -fsSL --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 2 \
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x${FPR}" \
           | sudo gpg --dearmor -o /etc/apt/keyrings/ppa-${OWNER}-${PPA}.gpg
         echo "PPA_KEYRING=/etc/apt/keyrings/ppa-${OWNER}-${PPA}.gpg" >> "$GITHUB_ENV"
         echo "PPA_ALLOW_UNTRUSTED=no" >> "$GITHUB_ENV"

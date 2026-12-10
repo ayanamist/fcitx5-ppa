@@ -55,11 +55,13 @@ jobs:
           ppa: ${{ env.PPA }}
       - name: Resolve deb version
         id: ver
+        env:
+          PPA_STATE_FILE: ${{ runner.temp }}/ppa-state-${{ matrix.package }}.json
         run: bash scripts/resolve-deb-version.sh "${{ matrix.package }}"
       - name: Cache own debs
         uses: actions/cache@v6
         with:
-          key: debs-${{ matrix.package }}-${{ env.SERIES }}-${{ steps.ver.outputs.deb_version }}
+          key: debs-${{ matrix.package }}-${{ env.SERIES }}-${{ steps.ver.outputs.ppa_version }}
           path: ~/deb-cache/${{ matrix.package }}
       - name: Download upstream debs
         if: inputs.upstream
@@ -76,6 +78,7 @@ jobs:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
           LOCAL_REPO_DIR: ${{ inputs.upstream && format('{0}/local-repo', runner.temp) || '' }}
           SOURCE_ARTIFACT_DIR: ${{ runner.temp }}/source-upload
+          PPA_STATE_FILE: ${{ runner.temp }}/ppa-state-${{ matrix.package }}.json
         run: |
           chmod +x scripts/*.sh
           export DEB_CACHE_DIR="$HOME/deb-cache/${{ matrix.package }}"

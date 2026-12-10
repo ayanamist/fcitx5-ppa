@@ -33,7 +33,15 @@ echo "Debian source version: ${DEB_VERSION}"
 
 BASE_SUFFIX="~${SERIES}1~ppa"
 EXPECTED_PREFIX="${DEB_VERSION}${BASE_SUFFIX}"
-HISTORY="$(python3 "${GITHUB_WORKSPACE}/scripts/ppa-state.py" "$OWNER" "$PPA" "$PKG" "$SERIES" "$DEB_VERSION")"
+HISTORY=""
+if [[ -n "${PPA_STATE_FILE:-}" && -f "${PPA_STATE_FILE}" ]]; then
+  if [[ "$(jq -r '.deb_version // empty' "$PPA_STATE_FILE")" == "$DEB_VERSION" ]]; then
+    HISTORY="$(jq -c '.history' "$PPA_STATE_FILE")"
+  fi
+fi
+if [[ -z "$HISTORY" ]]; then
+  HISTORY="$(python3 "${GITHUB_WORKSPACE}/scripts/ppa-state.py" "$OWNER" "$PPA" "$PKG" "$SERIES" "$DEB_VERSION")"
+fi
 MAX_HIST_N="$(jq -r '.max_n' <<< "$HISTORY")"
 PPA_VER="$(jq -r '.active_version' <<< "$HISTORY")"
 PPA_STATE="$(jq -r '.state' <<< "$HISTORY")"

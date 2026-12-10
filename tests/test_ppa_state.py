@@ -132,6 +132,7 @@ class PpaStateTest(unittest.TestCase):
                               (2, 'Published', ['Failed to build'])])
         self.assertEqual(result['state'], 'success')
         self.assertEqual(result['active_version'], '1.0-1~noble1~ppa1')
+        self.assertEqual(result['target_version'], '1.0-1~noble1~ppa1')
         self.assertEqual(result['max_n'], '2')
 
     def test_latest_retry_pending_is_reused(self):
@@ -139,18 +140,25 @@ class PpaStateTest(unittest.TestCase):
                               (2, 'Pending', [])])
         self.assertEqual(result['state'], 'pending')
         self.assertEqual(result['active_version'], '1.0-1~noble1~ppa2')
+        self.assertEqual(result['target_version'], '1.0-1~noble1~ppa2')
 
     def test_all_architectures_must_finish(self):
         result = self.decide([(1, 'Published', ['Failed to build', 'Currently building'])])
         self.assertEqual(result['state'], 'pending')
+        self.assertEqual(result['target_version'], '1.0-1~noble1~ppa1')
         result = self.decide([(1, 'Published', ['Successfully built', 'Failed to build'])])
         self.assertEqual(result['state'], 'failed')
+        self.assertEqual(result['target_version'], '1.0-1~noble1~ppa2')
 
     def test_deleted_is_not_failure(self):
-        self.assertEqual(self.decide([(1, 'Deleted', [])])['state'], 'unknown')
+        result = self.decide([(1, 'Deleted', [])])
+        self.assertEqual(result['state'], 'unknown')
+        self.assertEqual(result['target_version'], '')
 
     def test_empty_is_first_upload(self):
-        self.assertEqual(self.decide([])['state'], 'absent')
+        result = self.decide([])
+        self.assertEqual(result['state'], 'absent')
+        self.assertEqual(result['target_version'], '1.0-1~noble1~ppa1')
 
     def test_success_and_revision_history_are_isolated_by_series(self):
         publications = [

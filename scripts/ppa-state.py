@@ -74,8 +74,9 @@ def main():
         chosen = max(decisions, key=lambda d: d[0])
     state = chosen[2] if chosen else ('unknown' if matches else 'absent')
     active = chosen[1]['source_package_version'] if state in ('success', 'pending') else ''
+    target = active or (f'{version}~{series}1~ppa{max_n + 1}' if state != 'unknown' else '')
     print(json.dumps({'max_n': str(max_n) if max_n else '',
-                      'active_version': active, 'state': state,
+                      'active_version': active, 'target_version': target, 'state': state,
                       'builds': collection(chosen[1]['self_link'] + '?ws.op=getBuilds') if active else []}))
 
 

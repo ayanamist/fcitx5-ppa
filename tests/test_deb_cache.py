@@ -1,9 +1,12 @@
+import contextlib
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -116,6 +119,61 @@ class DebCacheTest(unittest.TestCase):
         with patch.object(CACHE, 'fetch', side_effect=OSError('network')), self.assertRaises(OSError):
             self.restore()
         self.assertEqual(sentinel.read_bytes(), b'old')
+
+    def test_download_error_falls_back_and_preserves_existing_cache(self):
+        self.cache.mkdir()
+        sentinel = self.cache / 'existing.deb'
+        sentinel.write_bytes(b'old')
+        with patch.object(CACHE, 'fetch', side_effect=CACHE.DownloadError('502')):
+            self.assertFalse(self.restore())
+        self.assertEqual(sentinel.read_bytes(), b'old')
+        self.assertFalse((self.cache / '.manifest.json').exists())
+
+    @contextlib.contextmanager
+    def http_server(self, statuses):
+        requests = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requests.append(self.path)
+                status = statuses[min(len(requests) - 1, len(statuses) - 1)]
+                if status != 200:
+                    self.send_error(status)
+                    return
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'ok')
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/file.deb', requests
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    def test_fetch_retries_transient_http_502_503_with_backoff(self):
+        destination = self.root / 'downloaded.deb'
+        with self.http_server([502, 503, 200]) as (url, requests):
+            with patch.object(CACHE.time, 'sleep') as sleep:
+                CACHE.fetch(url, destination)
+        self.assertEqual(destination.read_bytes(), b'ok')
+        self.assertEqual(len(requests), 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [1, 2])
+
+    def test_fetch_raises_download_error_after_four_http_502_attempts(self):
+        destination = self.root / 'failed.deb'
+        with self.http_server([502]) as (url, requests):
+            with patch.object(CACHE.time, 'sleep') as sleep, self.assertRaises(CACHE.DownloadError):
+                CACHE.fetch(url, destination)
+        self.assertEqual(len(requests), 4)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [1, 2, 4])
+        self.assertFalse(destination.exists())
 
     def test_wrong_version_and_path_traversal_are_rejected(self):
         for contents in (self.changes.replace(VERSION, '2.0-1'),
